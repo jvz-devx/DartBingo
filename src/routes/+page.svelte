@@ -110,7 +110,7 @@
 			</div>
 		</header>
 
-		<main class="relative w-full max-w-[min(92vw,40rem)] sm:max-w-2xl">
+		<main class="bingo-container relative mx-auto">
 			{#if game.hasWon}
 				<!-- ... won state ... -->
 				<div
@@ -159,7 +159,7 @@
 			{/if}
 
 			<div
-				class="grid aspect-square grid-cols-5 grid-rows-5 place-items-stretch gap-2 rounded-[2rem] border border-white/20 bg-slate-200/50 p-2 shadow-inner backdrop-blur-sm dark:border-slate-800/50 dark:bg-slate-900/50 sm:gap-3 sm:rounded-[2.5rem] sm:p-3 md:gap-4 md:p-4 lg:gap-5"
+				class="bingo-grid grid grid-cols-5 grid-rows-5 gap-[clamp(0.375rem,1.5vw,1.25rem)] rounded-[clamp(1.5rem,4vw,2.5rem)] border border-white/20 bg-slate-200/50 p-[clamp(0.5rem,1.5vw,1rem)] shadow-inner backdrop-blur-sm dark:border-slate-800/50 dark:bg-slate-900/50"
 			>
 				{#if mounted}
 					{#each game.board as row, i (i)}
@@ -176,14 +176,14 @@
 										duration: 600,
 										easing: backOut
 									}}
-									class="aspect-square h-full w-full"
+									class="bingo-cell"
 								>
 									<Card.Root
 										class={cn(
-											"relative flex h-full w-full transform-gpu cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-2xl border-2 transition-all duration-500 active:scale-90 md:rounded-[1.5rem]",
+											"relative flex h-full w-full transform-gpu cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-[clamp(0.75rem,2vw,1.5rem)] border-2 transition-all duration-300 active:scale-95",
 											cell.marked
-												? "-translate-y-1 scale-95 border-slate-800 bg-slate-900 text-white shadow-[0_10px_20px_rgba(0,0,0,0.3)]"
-												: "border-slate-200/80 bg-white shadow-sm hover:-translate-y-1 hover:border-slate-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-600"
+												? "border-slate-800 bg-slate-900 text-white shadow-[0_4px_12px_rgba(0,0,0,0.25)] ring-2 ring-emerald-500/50 ring-offset-1 ring-offset-transparent"
+												: "border-slate-200/80 bg-white shadow-sm hover:border-slate-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-600"
 										)}
 									>
 										{#if cell.marked}
@@ -292,6 +292,39 @@
 	:global(body) {
 		overflow-x: hidden;
 		background: fixed;
+	}
+
+	/* Stable bingo container sizing - prevents layout shifts */
+	.bingo-container {
+		--bingo-size: min(92vw, 92vh - 12rem, 32rem);
+		width: var(--bingo-size);
+		max-width: var(--bingo-size);
+	}
+
+	@media (min-width: 640px) {
+		.bingo-container {
+			--bingo-size: min(85vw, 85vh - 14rem, 38rem);
+		}
+	}
+
+	@media (min-width: 768px) {
+		.bingo-container {
+			--bingo-size: min(80vw, 80vh - 14rem, 42rem);
+		}
+	}
+
+	/* Force square grid */
+	.bingo-grid {
+		aspect-ratio: 1 / 1;
+		width: 100%;
+	}
+
+	/* Stable cell sizing with fixed aspect ratio */
+	.bingo-cell {
+		aspect-ratio: 1 / 1;
+		width: 100%;
+		height: 100%;
+		contain: layout style;
 	}
 
 	.animate-spin-slow {
