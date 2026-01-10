@@ -1,18 +1,50 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { fade, scale, fly } from "svelte/transition";
-	import { quintOut } from "svelte/easing";
+	import { quintOut, backOut, elasticOut } from "svelte/easing";
 	import { createGameState } from "$lib/game.svelte";
 	import * as Card from "$lib/components/ui/card";
 	import { Button } from "$lib/components/ui/button";
 	import { Badge } from "$lib/components/ui/badge";
-	import { Trophy, RefreshCw, Target } from "@lucide/svelte";
+	import { Trophy, RefreshCw, Target, Star, Zap } from "@lucide/svelte";
 	import { cn } from "$lib/utils";
+	import confetti from "canvas-confetti";
+	import BeamBG from "$lib/components/custom/beambg.svelte";
 
 	const game = createGameState();
+	let mounted = $state(false);
 
 	onMount(() => {
 		game.load();
+		mounted = true;
+	});
+
+	$effect(() => {
+		if (game.hasWon) {
+			const end = Date.now() + 3 * 1000;
+			const colors = ["#ef4444", "#10b981", "#fbbf24"];
+
+			(function frame() {
+				confetti({
+					particleCount: 3,
+					angle: 60,
+					spread: 55,
+					origin: { x: 0 },
+					colors: colors
+				});
+				confetti({
+					particleCount: 3,
+					angle: 120,
+					spread: 55,
+					origin: { x: 1 },
+					colors: colors
+				});
+
+				if (Date.now() < end) {
+					requestAnimationFrame(frame);
+				}
+			}());
+		}
 	});
 
 	function getTargetColor(type: string) {
@@ -34,125 +66,235 @@
 	}
 </script>
 
-<div class="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 flex flex-col items-center">
-	<header class="w-full max-w-2xl mb-8 flex justify-between items-end">
-		<div class="flex items-center gap-4">
-			<div class="bg-slate-900 dark:bg-slate-100 p-3 rounded-2xl shadow-xl rotate-3">
-				<Target class="w-10 h-10 text-white dark:text-slate-900" />
-			</div>
-			<div>
-				<h1 class="text-4xl font-black tracking-tighter uppercase italic leading-none">Dart Bingo</h1>
-				<p class="text-muted-foreground text-sm font-semibold tracking-wide uppercase opacity-70">Aim small, miss small</p>
-			</div>
-		</div>
-		
-		<Button variant="ghost" size="icon" onclick={() => game.reset()} class="rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 hover:rotate-180 transition-transform duration-700">
-			<RefreshCw class="w-6 h-6 opacity-50" />
-		</Button>
-	</header>
-
-	<main class="w-full max-w-2xl relative">
-		{#if game.hasWon}
-			<div 
-				class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/90 dark:bg-slate-950/90 backdrop-blur-md rounded-3xl border-8 border-emerald-500/20 shadow-2xl"
-				transition:fade={{ duration: 300 }}
-			>
-				<div in:scale={{ duration: 600, delay: 200, easing: quintOut }} class="flex flex-col items-center">
-					<div class="bg-yellow-400 p-8 rounded-full shadow-2xl shadow-yellow-400/40 mb-8 animate-bounce">
-						<Trophy class="w-20 h-20 text-yellow-900" />
+<BeamBG>
+	<div
+		class="relative flex min-h-screen flex-col items-center overflow-hidden p-4 md:p-8"
+	>
+		<header class="relative z-10 mb-8 flex w-full max-w-2xl justify-between items-end">
+			<div class="flex items-center gap-4">
+				<div in:fly={{ y: -20, duration: 800, easing: backOut }} class="flex items-center gap-4">
+					<div
+						class="group rotate-3 cursor-help rounded-2xl bg-slate-900 p-3 shadow-xl transition-transform hover:rotate-12 dark:bg-slate-100"
+					>
+						<Target
+							class="h-10 w-10 text-white transition-transform group-hover:scale-110 dark:text-slate-900"
+						/>
 					</div>
-					<h2 class="text-6xl font-black text-slate-900 dark:text-white mb-4 uppercase italic tracking-tighter">BINGO!</h2>
-					<p class="text-slate-500 dark:text-slate-400 mb-10 text-xl font-bold uppercase tracking-widest">Master of the Oche</p>
-					<Button size="lg" onclick={() => game.reset()} class="px-16 py-10 text-2xl font-black rounded-3xl shadow-2xl bg-emerald-600 hover:bg-emerald-500 text-white border-b-8 border-emerald-800 hover:scale-105 active:border-b-0 active:translate-y-2 transition-all">
-						NEW BOARD
-					</Button>
+					<div>
+						<h1
+							class="bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-4xl font-black uppercase italic leading-none tracking-tighter text-transparent dark:from-white dark:to-slate-400"
+						>
+							Dart Bingo
+						</h1>
+						<p class="text-sm font-semibold uppercase tracking-wide opacity-70 text-muted-foreground">
+							Aim small, miss small
+						</p>
+					</div>
 				</div>
 			</div>
-		{/if}
 
-		<div class="grid grid-cols-5 gap-3 md:gap-5 aspect-square">
-			{#each game.board as row, i (i)}
-				{#each row as cell, j (`${i}-${j}`)}
-					<button 
-						class="contents"
-						onclick={() => game.toggleCell(i, j)}
-						disabled={game.hasWon}
-					>
-						<Card.Root 
-							class={cn(
-								"relative flex flex-col items-center justify-center cursor-pointer transition-all duration-300 border-2 select-none overflow-hidden rounded-xl md:rounded-2xl",
-								cell.marked 
-									? "bg-slate-900 text-white border-slate-800 shadow-xl scale-95" 
-									: "bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-600 border-slate-200 dark:border-slate-800 shadow-sm"
-							)}
-						>
-							{#if cell.marked}
-								<div 
-									class="absolute inset-0 bg-white/5 animate-pulse pointer-events-none"
-									transition:fade
-								></div>
-							{/if}
-							
-							<div class="flex flex-col items-center gap-0.5 md:gap-1 z-10">
-								<div class="flex items-baseline gap-0.5">
-									{#if getPrefix(cell.target.type)}
-										<span class={cn(
-											"text-sm md:text-xl font-black italic transition-opacity",
-											cell.marked ? "opacity-40 text-white" : "opacity-30 text-slate-900 dark:text-slate-100"
-										)}>{getPrefix(cell.target.type)}</span>
-									{/if}
-									<span class={cn(
-										"font-black tracking-tighter italic leading-none transition-all",
-										cell.target.type === "bull" ? "text-xl md:text-3xl" : "text-2xl md:text-5xl",
-										cell.marked ? "text-white" : "text-slate-900 dark:text-slate-100"
-									)}>
-										{cell.target.label}
-									</span>
+			<div in:fly={{ x: 20, duration: 800, easing: backOut }}>
+				<Button
+					variant="ghost"
+					size="icon"
+					onclick={() => game.reset()}
+					class="group rounded-full shadow-sm transition-all duration-700 hover:rotate-180 hover:bg-slate-200 active:scale-90 dark:hover:bg-slate-800"
+				>
+					<RefreshCw class="h-6 w-6 opacity-50 group-hover:opacity-100" />
+				</Button>
+			</div>
+		</header>
+
+		<main class="relative w-full max-w-2xl">
+			{#if game.hasWon}
+				<!-- ... won state ... -->
+				<div
+					class="absolute inset-0 z-30 flex flex-col items-center justify-center rounded-3xl border-8 border-emerald-500/30 bg-white/95 shadow-[0_0_50px_rgba(16,185,129,0.3)] backdrop-blur-xl dark:bg-slate-950/95"
+					transition:fade={{ duration: 400 }}
+				>
+					<div class="flex flex-col items-center p-8 text-center">
+						<div class="relative">
+							<div in:scale={{ duration: 1000, easing: elasticOut }} class="relative">
+								<div class="absolute inset-0 animate-pulse rounded-full bg-yellow-400/20 blur-3xl"></div>
+								<div
+									class="relative z-10 mb-8 transform rounded-full bg-gradient-to-br from-yellow-300 to-yellow-500 p-8 shadow-2xl transition-transform hover:scale-110"
+								>
+									<Trophy class="h-20 w-20 text-yellow-950" />
 								</div>
-								
-								{#if cell.target.type !== "single"}
-									<div transition:scale={{ duration: 200 }}>
-										<Badge 
-											variant="outline" 
-											class={cn(
-												"text-[8px] md:text-[10px] uppercase font-black px-1.5 md:px-2.5 py-0 border-none shadow-none",
-												cell.marked 
-													? "bg-white/20 text-white" 
-													: getTargetColor(cell.target.type)
-											)}
-										>
-											{cell.target.type}
-										</Badge>
-									</div>
-								{/if}
+								<Star class="animate-spin-slow absolute -left-4 -top-4 h-8 w-8 text-yellow-400" />
+								<Zap class="absolute -bottom-2 -right-2 h-8 w-8 animate-bounce text-yellow-500" />
 							</div>
-						</Card.Root>
-					</button>
-				{/each}
-			{/each}
-		</div>
-	</main>
+						</div>
 
-	<footer class="mt-12 text-center">
-		<div class="inline-flex items-center gap-6 px-8 py-3 bg-white dark:bg-slate-900 rounded-full shadow-sm border border-slate-200 dark:border-slate-800">
-			<div class="flex items-center gap-2">
-				<div class="w-3 h-3 rounded-full bg-emerald-600"></div>
-				<span class="text-[10px] font-bold uppercase tracking-widest opacity-50">Double</span>
+						<h2
+							in:fly={{ y: 20, delay: 300, duration: 600, easing: backOut }}
+							class="mb-2 text-7xl font-black italic leading-none tracking-tighter uppercase text-slate-900 dark:text-white"
+						>
+							BINGO!
+						</h2>
+						<p
+							in:fly={{ y: 20, delay: 500, duration: 600, easing: backOut }}
+							class="mb-10 text-2xl font-black tracking-widest uppercase italic text-emerald-600 dark:text-emerald-400"
+						>
+							NINE DART FINISH!
+						</p>
+
+						<div in:fly={{ y: 20, delay: 700, duration: 600, easing: backOut }}>
+							<Button
+								size="lg"
+								onclick={() => game.reset()}
+								class="group relative overflow-hidden rounded-[2rem] border-b-[10px] border-emerald-800 bg-emerald-600 px-16 py-12 text-3xl font-black text-white shadow-2xl transition-all hover:border-b-[12px] hover:bg-emerald-500 active:translate-y-2 active:border-b-0"
+							>
+								<span class="relative z-10">NEW BOARD</span>
+								<div
+									class="absolute inset-0 translate-x-[-100%] bg-white/20 transition-transform duration-1000 ease-in-out group-hover:translate-x-[100%]"
+								></div>
+							</Button>
+						</div>
+					</div>
+				</div>
+			{/if}
+
+			<div
+				class="grid aspect-square grid-cols-5 gap-3 p-2 rounded-[2.5rem] bg-slate-200/50 shadow-inner backdrop-blur-sm border border-white/20 dark:bg-slate-900/50 dark:border-slate-800/50 md:gap-4 lg:gap-5"
+			>
+				{#if mounted}
+					{#each game.board as row, i (i)}
+						{#each row as cell, j (`${i}-${j}`)}
+							<!-- ... cell content ... -->
+							<button
+								class="group/cell contents"
+								onclick={() => game.toggleCell(i, j)}
+								disabled={game.hasWon}
+							>
+								<div
+									in:scale={{
+										delay: (i * 5 + j) * 40,
+										duration: 600,
+										easing: backOut
+									}}
+									class="h-full w-full"
+								>
+									<Card.Root
+										class={cn(
+											"relative flex h-full w-full transform-gpu cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-2xl border-2 transition-all duration-500 active:scale-90 md:rounded-[1.5rem]",
+											cell.marked
+												? "-translate-y-1 scale-95 border-slate-800 bg-slate-900 text-white shadow-[0_10px_20px_rgba(0,0,0,0.3)]"
+												: "border-slate-200/80 bg-white shadow-sm hover:-translate-y-1 hover:border-slate-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-600"
+										)}
+									>
+										{#if cell.marked}
+											<div
+												class="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-br from-white/10 to-transparent"
+												transition:fade
+											></div>
+											<div class="absolute right-1 top-1">
+												<div
+													class="animate-in zoom-in h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981] duration-300"
+												></div>
+											</div>
+										{/if}
+
+										<div
+											class="z-10 flex flex-col items-center gap-0.5 transition-transform duration-300 group-hover/cell:scale-110 md:gap-1"
+										>
+											<div class="flex items-baseline gap-0.5">
+												{#if getPrefix(cell.target.type)}
+													<span
+														class={cn(
+															"text-sm font-black italic transition-opacity md:text-xl",
+															cell.marked
+																? "text-white opacity-40"
+																: "text-slate-900 opacity-30 dark:text-slate-100"
+														)}>{getPrefix(cell.target.type)}</span
+													>
+												{/if}
+												<span
+													class={cn(
+														"font-black italic leading-none tracking-tighter transition-all",
+														cell.target.type === "bull" ? "text-xl md:text-3xl" : "text-2xl md:text-5xl",
+														cell.marked
+															? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+															: "text-slate-900 dark:text-slate-100"
+													)}
+												>
+													{cell.target.label}
+												</span>
+											</div>
+
+											{#if cell.target.type !== "single"}
+												<div class="animate-in zoom-in duration-300">
+													<Badge
+														variant="outline"
+														class={cn(
+															"border-none px-1.5 py-0 text-[8px] font-black uppercase shadow-none md:px-2.5 md:text-[10px]",
+															cell.marked
+																? "bg-white/20 text-white backdrop-blur-sm"
+																: getTargetColor(cell.target.type)
+														)}
+													>
+														{cell.target.type}
+													</Badge>
+												</div>
+											{/if}
+										</div>
+									</Card.Root>
+								</div>
+							</button>
+						{/each}
+					{/each}
+				{/if}
 			</div>
-			<div class="flex items-center gap-2">
-				<div class="w-3 h-3 rounded-full bg-red-500"></div>
-				<span class="text-[10px] font-bold uppercase tracking-widest opacity-50">Triple</span>
+		</main>
+
+		<footer
+			class="mt-12 text-center"
+			in:fly={{ y: 20, duration: 800, delay: 1000 }}
+		>
+			<div
+				class="inline-flex items-center gap-6 rounded-full border border-slate-200 bg-white/80 px-8 py-3 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80"
+			>
+				<div class="group cursor-help flex items-center gap-2">
+					<div class="h-3 w-3 rounded-full bg-emerald-600 transition-transform group-hover:scale-125"></div>
+					<span
+						class="text-[10px] font-bold uppercase tracking-widest opacity-50 transition-opacity group-hover:opacity-100"
+						>Double</span
+					>
+				</div>
+				<div class="group cursor-help flex items-center gap-2">
+					<div class="h-3 w-3 rounded-full bg-red-500 transition-transform group-hover:scale-125"></div>
+					<span
+						class="text-[10px] font-bold uppercase tracking-widest opacity-50 transition-opacity group-hover:opacity-100"
+						>Triple</span
+					>
+				</div>
+				<div class="group cursor-help flex items-center gap-2">
+					<div class="h-3 w-3 rounded-full bg-red-600 transition-transform group-hover:scale-125"></div>
+					<span
+						class="text-[10px] font-bold uppercase tracking-widest opacity-50 transition-opacity group-hover:opacity-100"
+						>Single/Double Bull</span
+					>
+				</div>
 			</div>
-			<div class="flex items-center gap-2">
-				<div class="w-3 h-3 rounded-full bg-red-600"></div>
-				<span class="text-[10px] font-bold uppercase tracking-widest opacity-50">Single/Double Bull</span>
-			</div>
-		</div>
-	</footer>
-</div>
+			<p class="mt-4 text-[10px] font-black uppercase tracking-[0.2em] opacity-30 dark:text-white">
+				Built for Champions
+			</p>
+		</footer>
+	</div>
+</BeamBG>
 
 <style>
 	:global(body) {
 		overflow-x: hidden;
+		background: fixed;
+	}
+
+	.animate-spin-slow {
+		animation: spin 6s linear infinite;
+	}
+
+	@keyframes spin {
+		from { transform: rotate(0deg); }
+		to { transform: rotate(360deg); }
 	}
 </style>
