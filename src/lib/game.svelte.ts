@@ -14,6 +14,7 @@ export interface BingoCell {
 }
 
 const STORAGE_KEY = "dart-bingo-state";
+type WinListener = () => void;
 
 function generateRandomBoard(): BingoCell[][] {
 	const allPossibleTargets: DartTarget[] = [];
@@ -55,6 +56,7 @@ function generateRandomBoard(): BingoCell[][] {
 export function createGameState() {
 	let board = $state<BingoCell[][]>([]);
 	let hasWon = $state(false);
+	const winListeners: WinListener[] = [];
 
 	function save() {
 		if (browser) {
@@ -91,40 +93,63 @@ export function createGameState() {
 		save();
 	}
 
+	function notifyWin() {
+		for (const listener of winListeners) {
+			listener();
+		}
+	}
+
 	function checkWin() {
-		// Check rows
+		let didWin = false;
+
 		for (let i = 0; i < 5; i++) {
 			if (board[i].every(cell => cell.marked)) {
-				hasWon = true;
-				return;
+				didWin = true;
+				break;
 			}
 		}
-		// Check cols
-		for (let j = 0; j < 5; j++) {
-			let win = true;
-			for (let i = 0; i < 5; i++) {
-				if (!board[i][j].marked) {
-					win = false;
+
+		if (!didWin) {
+			for (let j = 0; j < 5; j++) {
+				let win = true;
+				for (let i = 0; i < 5; i++) {
+					if (!board[i][j].marked) {
+						win = false;
+						break;
+					}
+				}
+				if (win) {
+					didWin = true;
 					break;
 				}
 			}
-			if (win) {
-				hasWon = true;
-				return;
+		}
+
+		if (!didWin) {
+			let diag1 = true;
+			let diag2 = true;
+			for (let i = 0; i < 5; i++) {
+				if (!board[i][i].marked) diag1 = false;
+				if (!board[i][4 - i].marked) diag2 = false;
 			}
+			didWin = diag1 || diag2;
 		}
-		// Check diagonals
-		let diag1 = true;
-		let diag2 = true;
-		for (let i = 0; i < 5; i++) {
-			if (!board[i][i].marked) diag1 = false;
-			if (!board[i][4 - i].marked) diag2 = false;
+
+		const wasWon = hasWon;
+		hasWon = didWin;
+		if (didWin && !wasWon) {
+			notifyWin();
 		}
-		if (diag1 || diag2) {
-			hasWon = true;
-			return;
-		}
-		hasWon = false;
+	}
+
+	function onWin(listener: WinListener) {
+		winListeners.push(listener);
+		return () => {
+			const index = winListeners.indexOf(listener);
+			if (index !== -1) {
+				winListeners.splice(index, 1);
+			}
+		};
 	}
 
 	return {
@@ -132,6 +157,7 @@ export function createGameState() {
 		get hasWon() { return hasWon; },
 		toggleCell,
 		reset,
-		load
+		load,
+		onWin
 	};
 }

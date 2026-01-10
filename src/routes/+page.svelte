@@ -14,37 +14,42 @@
 	const game = createGameState();
 	let mounted = $state(false);
 
+	function launchConfetti() {
+		const end = Date.now() + 3 * 1000;
+		const colors = ["#ef4444", "#10b981", "#fbbf24"];
+
+		(function frame() {
+			confetti({
+				particleCount: 3,
+				angle: 60,
+				spread: 55,
+				origin: { x: 0 },
+				colors: colors
+			});
+			confetti({
+				particleCount: 3,
+				angle: 120,
+				spread: 55,
+				origin: { x: 1 },
+				colors: colors
+			});
+
+			if (Date.now() < end) {
+				requestAnimationFrame(frame);
+			}
+		}());
+	}
+
 	onMount(() => {
 		game.load();
 		mounted = true;
-	});
-
-	$effect(() => {
+		const stop = game.onWin(() => {
+			launchConfetti();
+		});
 		if (game.hasWon) {
-			const end = Date.now() + 3 * 1000;
-			const colors = ["#ef4444", "#10b981", "#fbbf24"];
-
-			(function frame() {
-				confetti({
-					particleCount: 3,
-					angle: 60,
-					spread: 55,
-					origin: { x: 0 },
-					colors: colors
-				});
-				confetti({
-					particleCount: 3,
-					angle: 120,
-					spread: 55,
-					origin: { x: 1 },
-					colors: colors
-				});
-
-				if (Date.now() < end) {
-					requestAnimationFrame(frame);
-				}
-			}());
+			launchConfetti();
 		}
+		return stop;
 	});
 
 	function getTargetColor(type: string) {
@@ -68,25 +73,25 @@
 
 <BeamBG>
 	<div
-		class="relative flex min-h-screen flex-col items-center overflow-hidden p-4 md:p-8"
+		class="relative flex min-h-screen flex-col items-center overflow-hidden px-3 py-5 sm:px-4 sm:py-6 md:p-8"
 	>
-		<header class="relative z-10 mb-8 flex w-full max-w-2xl justify-between items-end">
-			<div class="flex items-center gap-4">
+		<header class="relative z-10 mb-6 flex w-full max-w-2xl flex-col items-start justify-between gap-4 sm:mb-8 sm:flex-row sm:items-end">
+			<div class="flex items-center gap-3 sm:gap-4">
 				<div in:fly={{ y: -20, duration: 800, easing: backOut }} class="flex items-center gap-4">
 					<div
-						class="group rotate-3 cursor-help rounded-2xl bg-slate-900 p-3 shadow-xl transition-transform hover:rotate-12 dark:bg-slate-100"
+						class="group rotate-3 cursor-help rounded-2xl bg-slate-900 p-2.5 shadow-xl transition-transform hover:rotate-12 dark:bg-slate-100 sm:p-3"
 					>
 						<Target
-							class="h-10 w-10 text-white transition-transform group-hover:scale-110 dark:text-slate-900"
+							class="h-8 w-8 text-white transition-transform group-hover:scale-110 dark:text-slate-900 sm:h-10 sm:w-10"
 						/>
 					</div>
 					<div>
 						<h1
-							class="bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-4xl font-black uppercase italic leading-none tracking-tighter text-transparent dark:from-white dark:to-slate-400"
+							class="bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-3xl font-black uppercase italic leading-none tracking-tighter text-transparent dark:from-white dark:to-slate-400 sm:text-4xl"
 						>
 							Dart Bingo
 						</h1>
-						<p class="text-sm font-semibold uppercase tracking-wide opacity-70 text-muted-foreground">
+						<p class="text-[11px] font-semibold uppercase tracking-wide opacity-70 text-muted-foreground sm:text-sm">
 							Aim small, miss small
 						</p>
 					</div>
@@ -98,21 +103,21 @@
 					variant="ghost"
 					size="icon"
 					onclick={() => game.reset()}
-					class="group rounded-full shadow-sm transition-all duration-700 hover:rotate-180 hover:bg-slate-200 active:scale-90 dark:hover:bg-slate-800"
+					class="group rounded-full border border-slate-200/70 bg-white/90 shadow-md transition-all duration-700 hover:rotate-180 hover:bg-white active:scale-90 dark:border-slate-800/70 dark:bg-slate-900/80 dark:hover:bg-slate-900"
 				>
 					<RefreshCw class="h-6 w-6 opacity-50 group-hover:opacity-100" />
 				</Button>
 			</div>
 		</header>
 
-		<main class="relative w-full max-w-2xl">
+		<main class="relative w-full max-w-[min(92vw,40rem)] sm:max-w-2xl">
 			{#if game.hasWon}
 				<!-- ... won state ... -->
 				<div
 					class="absolute inset-0 z-30 flex flex-col items-center justify-center rounded-3xl border-8 border-emerald-500/30 bg-white/95 shadow-[0_0_50px_rgba(16,185,129,0.3)] backdrop-blur-xl dark:bg-slate-950/95"
 					transition:fade={{ duration: 400 }}
 				>
-					<div class="flex flex-col items-center p-8 text-center">
+					<div class="flex flex-col items-center p-6 text-center sm:p-8">
 						<div class="relative">
 							<div in:scale={{ duration: 1000, easing: elasticOut }} class="relative">
 								<div class="absolute inset-0 animate-pulse rounded-full bg-yellow-400/20 blur-3xl"></div>
@@ -128,13 +133,13 @@
 
 						<h2
 							in:fly={{ y: 20, delay: 300, duration: 600, easing: backOut }}
-							class="mb-2 text-7xl font-black italic leading-none tracking-tighter uppercase text-slate-900 dark:text-white"
+							class="mb-2 text-5xl font-black italic leading-none tracking-tighter uppercase text-slate-900 dark:text-white sm:text-7xl"
 						>
 							BINGO!
 						</h2>
 						<p
 							in:fly={{ y: 20, delay: 500, duration: 600, easing: backOut }}
-							class="mb-10 text-2xl font-black tracking-widest uppercase italic text-emerald-600 dark:text-emerald-400"
+							class="mb-8 text-xl font-black tracking-widest uppercase italic text-emerald-600 dark:text-emerald-400 sm:mb-10 sm:text-2xl"
 						>
 							NINE DART FINISH!
 						</p>
@@ -143,7 +148,7 @@
 							<Button
 								size="lg"
 								onclick={() => game.reset()}
-								class="group relative overflow-hidden rounded-[2rem] border-b-[10px] border-emerald-800 bg-emerald-600 px-16 py-12 text-3xl font-black text-white shadow-2xl transition-all hover:border-b-[12px] hover:bg-emerald-500 active:translate-y-2 active:border-b-0"
+								class="group relative overflow-hidden rounded-[2rem] border-b-[10px] border-emerald-800 bg-emerald-600 px-8 py-6 text-2xl font-black text-white shadow-2xl transition-all hover:border-b-[12px] hover:bg-emerald-500 active:translate-y-2 active:border-b-0 sm:px-16 sm:py-12 sm:text-3xl"
 							>
 								<span class="relative z-10">NEW BOARD</span>
 								<div
@@ -156,7 +161,7 @@
 			{/if}
 
 			<div
-				class="grid aspect-square grid-cols-5 gap-3 p-2 rounded-[2.5rem] bg-slate-200/50 shadow-inner backdrop-blur-sm border border-white/20 dark:bg-slate-900/50 dark:border-slate-800/50 md:gap-4 lg:gap-5"
+				class="grid aspect-square grid-cols-5 grid-rows-5 place-items-stretch gap-2 rounded-[2rem] border border-white/20 bg-slate-200/50 p-2 shadow-inner backdrop-blur-sm dark:border-slate-800/50 dark:bg-slate-900/50 sm:gap-3 sm:rounded-[2.5rem] sm:p-3 md:gap-4 md:p-4 lg:gap-5"
 			>
 				{#if mounted}
 					{#each game.board as row, i (i)}
@@ -173,7 +178,7 @@
 										duration: 600,
 										easing: backOut
 									}}
-									class="h-full w-full"
+									class="aspect-square h-full w-full"
 								>
 									<Card.Root
 										class={cn(
@@ -202,7 +207,7 @@
 												{#if getPrefix(cell.target.type)}
 													<span
 														class={cn(
-															"text-sm font-black italic transition-opacity md:text-xl",
+															"text-[11px] font-black italic transition-opacity sm:text-sm md:text-xl",
 															cell.marked
 																? "text-white opacity-40"
 																: "text-slate-900 opacity-30 dark:text-slate-100"
@@ -212,7 +217,9 @@
 												<span
 													class={cn(
 														"font-black italic leading-none tracking-tighter transition-all",
-														cell.target.type === "bull" ? "text-xl md:text-3xl" : "text-2xl md:text-5xl",
+														cell.target.type === "bull"
+															? "text-lg sm:text-xl md:text-3xl"
+															: "text-xl sm:text-2xl md:text-5xl",
 														cell.marked
 															? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
 															: "text-slate-900 dark:text-slate-100"
@@ -227,7 +234,7 @@
 													<Badge
 														variant="outline"
 														class={cn(
-															"border-none px-1.5 py-0 text-[8px] font-black uppercase shadow-none md:px-2.5 md:text-[10px]",
+															"border-none px-1.5 py-0 text-[8px] font-black uppercase shadow-none sm:text-[9px] md:px-2.5 md:text-[10px]",
 															cell.marked
 																? "bg-white/20 text-white backdrop-blur-sm"
 																: getTargetColor(cell.target.type)
@@ -248,11 +255,11 @@
 		</main>
 
 		<footer
-			class="mt-12 text-center"
+			class="mt-10 text-center sm:mt-12"
 			in:fly={{ y: 20, duration: 800, delay: 1000 }}
 		>
 			<div
-				class="inline-flex items-center gap-6 rounded-full border border-slate-200 bg-white/80 px-8 py-3 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80"
+				class="inline-flex flex-wrap items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-white/80 px-6 py-3 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80 sm:gap-6 sm:rounded-full sm:px-8"
 			>
 				<div class="group cursor-help flex items-center gap-2">
 					<div class="h-3 w-3 rounded-full bg-emerald-600 transition-transform group-hover:scale-125"></div>
