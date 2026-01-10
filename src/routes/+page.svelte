@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { fade, scale, fly } from "svelte/transition";
-	import { quintOut, backOut, elasticOut } from "svelte/easing";
+	import { backOut, elasticOut } from "svelte/easing";
 	import { createGameState } from "$lib/game.svelte";
 	import * as Card from "$lib/components/ui/card";
 	import { Button } from "$lib/components/ui/button";
 	import { Badge } from "$lib/components/ui/badge";
-	import { Trophy, RefreshCw, Target, Star, Zap } from "@lucide/svelte";
+	import { Trophy, RefreshCw, Target } from "@lucide/svelte";
 	import { cn } from "$lib/utils";
 	import confetti from "canvas-confetti";
 	import BeamBG from "$lib/components/custom/beambg.svelte";
@@ -126,8 +126,6 @@
 								>
 									<Trophy class="h-20 w-20 text-yellow-950" />
 								</div>
-								<Star class="animate-spin-slow absolute -left-4 -top-4 h-8 w-8 text-yellow-400" />
-								<Zap class="absolute -bottom-2 -right-2 h-8 w-8 animate-bounce text-yellow-500" />
 							</div>
 						</div>
 
