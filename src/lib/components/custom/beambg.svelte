@@ -164,7 +164,7 @@
 					stroke-linejoin="round"
 					class="beam-tail"
 					style:--duration="{beam.duration}s"
-					style:--delay="{layer * 0.006}s"
+					style:--delay="{i * 0.006}s"
 					style:--opacity="{Math.pow(1 - t, 2.5)}"
 					style:--length="{5 + layer * 10}"
 					style:filter={layer > 25 ? `url(#blur-${beam.id})` : 'none'}
