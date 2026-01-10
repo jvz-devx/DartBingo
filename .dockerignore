@@ -1,0 +1,12 @@
+node_modules
+build
+.svelte-kit
+.vite
+.git
+.github
+dist
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+*.local
+.DS_Store
