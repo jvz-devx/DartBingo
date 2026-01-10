@@ -2,7 +2,7 @@
 
 A small side project created at the request of friends for a more interactive dart experience.
 
-Play it here: [dart.tuentap.xyz](https://dart.tuentap.xyz)
+Play it here: [dart.tuentap.xyz](https://dart.tunetap.xyz)
 
 ## Features
 
