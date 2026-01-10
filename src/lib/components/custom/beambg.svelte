@@ -5,28 +5,40 @@
 	interface Props {
 		class?: string;
 		children?: import("svelte").Snippet;
+		gridSize?: number;
+		maxBeams?: number;
+		spawnIntervalMs?: number;
+		minDuration?: number;
+		maxDuration?: number;
+		tailLayerCount?: number;
 	}
 
-	let { class: className, children }: Props = $props();
+	let {
+		class: className,
+		children,
+		gridSize = 40,
+		maxBeams = 1,
+		spawnIntervalMs = 1200,
+		minDuration = 18,
+		maxDuration = 30,
+		tailLayerCount = 28
+	}: Props = $props();
 
 	type Beam = {
 		id: string;
 		path: string;
 		duration: number;
-		colors: string[];
 	};
 
-	// Multi-stop rainbow gradients for that beautiful beam effect
-	const colorGradients = [
-		["#ff6b6b", "#feca57", "#48dbfb", "#ff9ff3"], // Pink → Gold → Cyan → Magenta
-		["#f368e0", "#ff9f43", "#1dd1a1", "#54a0ff"], // Magenta → Orange → Green → Blue
-		["#ee5a24", "#ffc048", "#0be881", "#00d2d3"], // Red-Orange → Yellow → Green → Cyan
-		["#5f27cd", "#e056fd", "#f9ca24", "#20bf6b"], // Purple → Pink → Yellow → Green
-		["#00cec9", "#fdcb6e", "#e17055", "#d63031"]  // Cyan → Gold → Coral → Red
-	];
+	let beams = $state.raw<Beam[]>([]);
+	let reducedMotion = $state(false);
+	let viewport = $state({ width: 0, height: 0 });
+	let tailLayers = $derived(Array.from({ length: tailLayerCount }, (_, i) => i));
 
-	let beams = $state<Beam[]>([]);
-	const gridSize = 40;
+	function updateViewport() {
+		viewport.width = window.innerWidth;
+		viewport.height = window.innerHeight;
+	}
 
 	function generateZigZagPath() {
 		if (typeof window === 'undefined') return "";
@@ -37,8 +49,8 @@
 		const snap = (val: number) => Math.round(val / gridSize) * gridSize;
 		
 		let curX: number, curY: number;
-		const winW = window.innerWidth;
-		const winH = window.innerHeight;
+		const winW = viewport.width || window.innerWidth;
+		const winH = viewport.height || window.innerHeight;
 
 		// Start far off-screen for smooth entry
 		if (isVerticalStart) {
@@ -81,18 +93,17 @@
 
 	function spawnBeam() {
 		if (typeof window === 'undefined') return;
-		if (beams.length > 6) return;
+		if (reducedMotion) return;
+		if (beams.length >= maxBeams) return;
 
 		const id = crypto.randomUUID();
-		const duration = 18 + Math.random() * 12; // Much slower: 18-30 seconds
-		const colors = colorGradients[Math.floor(Math.random() * colorGradients.length)];
+		const duration = minDuration + Math.random() * Math.max(0, maxDuration - minDuration);
 		const path = generateZigZagPath();
 
 		const newBeam: Beam = {
 			id,
 			path,
-			duration,
-			colors
+			duration
 		};
 
 		beams = [...beams, newBeam];
@@ -104,8 +115,25 @@
 	}
 
 	onMount(() => {
-		const interval = setInterval(spawnBeam, 1200);
-		return () => clearInterval(interval);
+		updateViewport();
+		window.addEventListener("resize", updateViewport);
+
+		const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+		reducedMotion = media.matches;
+
+		const handleMotionChange = (event: MediaQueryListEvent) => {
+			reducedMotion = event.matches;
+		};
+
+		media.addEventListener("change", handleMotionChange);
+
+		const interval = setInterval(spawnBeam, spawnIntervalMs);
+
+		return () => {
+			clearInterval(interval);
+			window.removeEventListener("resize", updateViewport);
+			media.removeEventListener("change", handleMotionChange);
+		};
 	});
 </script>
 
@@ -122,39 +150,57 @@
 
 	<svg class="absolute inset-0 h-full w-full pointer-events-none">
 		<defs>
-			{#each beams as beam (beam.id)}
-				<!-- Bright glow filter for the head -->
-				<filter id="glow-{beam.id}" x="-100%" y="-100%" width="300%" height="300%">
-					<feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-					<feMerge>
-						<feMergeNode in="blur" />
-						<feMergeNode in="blur" />
-						<feMergeNode in="SourceGraphic" />
-					</feMerge>
-				</filter>
-				<!-- Soft diffuse blur for tail -->
-				<filter id="blur-{beam.id}" x="-100%" y="-100%" width="300%" height="300%">
-					<feGaussianBlur in="SourceGraphic" stdDeviation="3" />
-				</filter>
-			{/each}
+			<!-- Shared glow filter for star heads -->
+			<filter id="star-glow" x="-100%" y="-100%" width="300%" height="300%">
+				<feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+				<feMerge>
+					<feMergeNode in="blur" />
+					<feMergeNode in="blur" />
+					<feMergeNode in="SourceGraphic" />
+				</feMerge>
+			</filter>
+			<!-- Shared blur for tail layers -->
+			<filter id="tail-blur" x="-100%" y="-100%" width="300%" height="300%">
+				<feGaussianBlur in="SourceGraphic" stdDeviation="2.5" />
+			</filter>
+			<marker
+				id="star-head"
+				viewBox="-6 -6 12 12"
+				refX="0"
+				refY="0"
+				markerWidth="8"
+				markerHeight="8"
+				orient="auto"
+			>
+				<g filter="url(#star-glow)">
+					<circle r="1.6" fill="#ffffff" />
+					<path
+						d="M0 -4 L0 4 M-4 0 L4 0 M-3 -3 L3 3 M-3 3 L3 -3"
+						stroke="#ffffff"
+						stroke-width="1"
+						stroke-linecap="round"
+					/>
+				</g>
+			</marker>
 		</defs>
 		{#each beams as beam (beam.id)}
-			<!-- Bright head -->
+			<!-- Star head with bright glow -->
 			<polyline
 				points={beam.path}
 				fill="none"
 				stroke="#ffffff"
-				stroke-width="2"
+				stroke-width="1.5"
 				stroke-linecap="round"
 				stroke-linejoin="round"
 				class="beam-head"
 				style:--duration="{beam.duration}s"
-				style:filter="url(#glow-{beam.id})"
+				style:filter="url(#star-glow)"
+				marker-end="url(#star-head)"
 			/>
-			<!-- Smooth white tail - 40 layers for seamless fade -->
-			{#each Array(40) as _, i}
+			<!-- Smooth white tail layers for seamless fade -->
+			{#each tailLayers as _, i (i)}
 				{@const layer = i + 1}
-				{@const t = layer / 40}
+				{@const t = layer / tailLayerCount}
 				<polyline
 					points={beam.path}
 					fill="none"
@@ -167,7 +213,7 @@
 					style:--delay="{i * 0.006}s"
 					style:--opacity="{Math.pow(1 - t, 2.5)}"
 					style:--length="{5 + layer * 10}"
-					style:filter={layer > 25 ? `url(#blur-${beam.id})` : 'none'}
+					style:filter={layer > 18 ? "url(#tail-blur)" : "none"}
 				/>
 			{/each}
 		{/each}
@@ -201,6 +247,13 @@
 		}
 		to {
 			stroke-dashoffset: 6000;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.beam-head,
+		.beam-tail {
+			animation: none;
 		}
 	}
 </style>
