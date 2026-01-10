@@ -16,12 +16,13 @@
 		colors: string[];
 	};
 
+	// Multi-stop rainbow gradients for that beautiful beam effect
 	const colorGradients = [
-		["#10b981", "#3b82f6"], // Emerald to Blue
-		["#3b82f6", "#8b5cf6"], // Blue to Violet
-		["#ef4444", "#f59e0b"], // Red to Orange
-		["#f59e0b", "#10b981"], // Orange to Emerald
-		["#8b5cf6", "#d946ef"]  // Violet to Fuchsia
+		["#ff6b6b", "#feca57", "#48dbfb", "#ff9ff3"], // Pink → Gold → Cyan → Magenta
+		["#f368e0", "#ff9f43", "#1dd1a1", "#54a0ff"], // Magenta → Orange → Green → Blue
+		["#ee5a24", "#ffc048", "#0be881", "#00d2d3"], // Red-Orange → Yellow → Green → Cyan
+		["#5f27cd", "#e056fd", "#f9ca24", "#20bf6b"], // Purple → Pink → Yellow → Green
+		["#00cec9", "#fdcb6e", "#e17055", "#d63031"]  // Cyan → Gold → Coral → Red
 	];
 
 	let beams = $state<Beam[]>([]);
@@ -33,21 +34,18 @@
 		const steps = 3 + Math.floor(Math.random() * 3);
 		const isVerticalStart = Math.random() > 0.5;
 		
-		// Perfect snapping to the grid lines
-		// Since lines are 1px wide, we offset by 0.5px for the center of the stroke if needed,
-		// but standard grid lines are usually at integer positions.
 		const snap = (val: number) => Math.round(val / gridSize) * gridSize;
 		
 		let curX: number, curY: number;
 		const winW = window.innerWidth;
 		const winH = window.innerHeight;
 
-		// Start off-screen, aligned to grid
+		// Start far off-screen for smooth entry
 		if (isVerticalStart) {
 			curX = snap(Math.random() * winW);
-			curY = -gridSize * 2;
+			curY = -gridSize * 10; // Further off-screen
 		} else {
-			curX = -gridSize * 2;
+			curX = -gridSize * 10; // Further off-screen
 			curY = snap(Math.random() * winH);
 		}
 		
@@ -56,15 +54,13 @@
 
 		for (let i = 0; i < steps; i++) {
 			if (movingVertical) {
-				// Move vertically by a multiple of gridSize
-				const moveBy = snap(200 + Math.random() * 200);
+				const moveBy = snap(200 + Math.random() * 300);
 				const dir = curY < winH / 2 ? 1 : -1;
 				curY += moveBy * dir;
 				points.push(`${curX},${curY}`);
 				movingVertical = false;
 			} else {
-				// Move horizontally by a multiple of gridSize
-				const moveBy = snap(200 + Math.random() * 200);
+				const moveBy = snap(200 + Math.random() * 300);
 				const dir = curX < winW / 2 ? 1 : -1;
 				curX += moveBy * dir;
 				points.push(`${curX},${curY}`);
@@ -72,11 +68,11 @@
 			}
 		}
 
-		// Ensure it exits along the grid
+		// Exit far off-screen
 		if (movingVertical) {
-			curY = Math.random() > 0.5 ? snap(winH + 200) : snap(-200);
+			curY = Math.random() > 0.5 ? snap(winH + 400) : snap(-400);
 		} else {
-			curX = Math.random() > 0.5 ? snap(winW + 200) : snap(-200);
+			curX = Math.random() > 0.5 ? snap(winW + 400) : snap(-400);
 		}
 		points.push(`${curX},${curY}`);
 		
@@ -88,7 +84,7 @@
 		if (beams.length > 6) return;
 
 		const id = crypto.randomUUID();
-		const duration = 4 + Math.random() * 4;
+		const duration = 18 + Math.random() * 12; // Much slower: 18-30 seconds
 		const colors = colorGradients[Math.floor(Math.random() * colorGradients.length)];
 		const path = generateZigZagPath();
 
@@ -101,9 +97,10 @@
 
 		beams = [...beams, newBeam];
 
+		// Add buffer to ensure beam fully exits before removal
 		setTimeout(() => {
 			beams = beams.filter((b) => b.id !== id);
-		}, duration * 1000);
+		}, (duration * 1000) + 1000);
 	}
 
 	onMount(() => {
@@ -126,42 +123,53 @@
 	<svg class="absolute inset-0 h-full w-full pointer-events-none">
 		<defs>
 			{#each beams as beam (beam.id)}
-				<filter id="glow-{beam.id}">
-					<feGaussianBlur stdDeviation="1.5" result="blur" />
-					<feComposite in="SourceGraphic" in2="blur" operator="over" />
+				<!-- Bright glow filter for the head -->
+				<filter id="glow-{beam.id}" x="-100%" y="-100%" width="300%" height="300%">
+					<feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
+					<feMerge>
+						<feMergeNode in="blur" />
+						<feMergeNode in="blur" />
+						<feMergeNode in="SourceGraphic" />
+					</feMerge>
 				</filter>
-				<linearGradient id="grad-{beam.id}" gradientUnits="userSpaceOnUse">
-					<stop offset="0%" stop-color={beam.colors[0]} stop-opacity="0" />
-					<stop offset="40%" stop-color={beam.colors[0]} stop-opacity="1" />
-					<stop offset="60%" stop-color={beam.colors[1]} stop-opacity="1" />
-					<stop offset="100%" stop-color={beam.colors[1]} stop-opacity="0" />
-				</linearGradient>
+				<!-- Soft diffuse blur for tail -->
+				<filter id="blur-{beam.id}" x="-100%" y="-100%" width="300%" height="300%">
+					<feGaussianBlur in="SourceGraphic" stdDeviation="3" />
+				</filter>
 			{/each}
 		</defs>
 		{#each beams as beam (beam.id)}
-			<!-- The outer glow -->
+			<!-- Bright head -->
 			<polyline
 				points={beam.path}
 				fill="none"
-				stroke={beam.colors[0]}
+				stroke="#ffffff"
 				stroke-width="2"
 				stroke-linecap="round"
 				stroke-linejoin="round"
-				class="zigzag-beam-glow opacity-5"
-				style:--duration="{beam.duration}s"
-			/>
-			<!-- The main beam -->
-			<polyline
-				points={beam.path}
-				fill="none"
-				stroke="url(#grad-{beam.id})"
-				stroke-width="0.8"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				class="zigzag-beam"
+				class="beam-head"
 				style:--duration="{beam.duration}s"
 				style:filter="url(#glow-{beam.id})"
 			/>
+			<!-- Smooth white tail - 40 layers for seamless fade -->
+			{#each Array(40) as _, i}
+				{@const layer = i + 1}
+				{@const t = layer / 40}
+				<polyline
+					points={beam.path}
+					fill="none"
+					stroke="#ffffff"
+					stroke-width={Math.max(0.2, 2 * (1 - t * 0.8))}
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="beam-tail"
+					style:--duration="{beam.duration}s"
+					style:--delay="{layer * 0.006}s"
+					style:--opacity="{Math.pow(1 - t, 2.5)}"
+					style:--length="{5 + layer * 10}"
+					style:filter={layer > 25 ? `url(#blur-${beam.id})` : 'none'}
+				/>
+			{/each}
 		{/each}
 	</svg>
 </div>
@@ -173,17 +181,26 @@
 </div>
 
 <style>
-	.zigzag-beam, .zigzag-beam-glow {
-		stroke-dasharray: 150 2000;
-		animation: move-zigzag var(--duration) linear infinite;
+	/* Bright head - small glowing dot */
+	.beam-head {
+		stroke-dasharray: 5 6000;
+		animation: move-beam var(--duration) linear forwards;
 	}
 
-	@keyframes move-zigzag {
+	/* Tail layers - negative delay means "started earlier" = further along = behind head */
+	.beam-tail {
+		stroke-dasharray: calc(var(--length) * 1px) 6000;
+		animation: move-beam var(--duration) linear forwards;
+		animation-delay: var(--delay);
+		opacity: var(--opacity);
+	}
+
+	@keyframes move-beam {
 		from {
-			stroke-dashoffset: 2500;
+			stroke-dashoffset: -800;
 		}
 		to {
-			stroke-dashoffset: -500;
+			stroke-dashoffset: 6000;
 		}
 	}
 </style>
