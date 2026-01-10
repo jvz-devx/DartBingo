@@ -91,9 +91,6 @@
 						>
 							Dart Bingo
 						</h1>
-						<p class="text-[11px] font-semibold uppercase tracking-wide opacity-70 text-muted-foreground sm:text-sm">
-							Aim small, miss small
-						</p>
 					</div>
 				</div>
 			</div>
