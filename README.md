@@ -31,11 +31,13 @@ Play it here: [dart.tunetap.xyz](https://dart.tunetap.xyz)
 ### Local Development
 
 1. Install dependencies:
+
    ```sh
    npm install
    ```
 
 2. Start the development server:
+
    ```sh
    npm run dev
    ```
@@ -61,6 +63,7 @@ npm run preview
 You can also run Dart Bingo using Docker:
 
 1. Build the image:
+
    ```sh
    docker build -t dart-bingo .
    ```

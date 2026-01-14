@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { cn } from "$lib/utils";
-	import { onMount } from "svelte";
+	import { cn } from '$lib/utils';
+	import { onMount } from 'svelte';
 
 	interface Props {
 		class?: string;
-		children?: import("svelte").Snippet;
+		children?: import('svelte').Snippet;
 		gridSize?: number;
 		maxBeams?: number;
 		spawnIntervalMs?: number;
@@ -41,13 +41,13 @@
 	}
 
 	function generateZigZagPath() {
-		if (typeof window === 'undefined') return "";
-		
+		if (typeof window === 'undefined') return '';
+
 		const steps = 3 + Math.floor(Math.random() * 3);
 		const isVerticalStart = Math.random() > 0.5;
-		
+
 		const snap = (val: number) => Math.round(val / gridSize) * gridSize;
-		
+
 		let curX: number, curY: number;
 		const winW = viewport.width || window.innerWidth;
 		const winH = viewport.height || window.innerHeight;
@@ -60,7 +60,7 @@
 			curX = -gridSize * 10; // Further off-screen
 			curY = snap(Math.random() * winH);
 		}
-		
+
 		let points = [`${curX},${curY}`];
 		let movingVertical = isVerticalStart;
 
@@ -87,8 +87,8 @@
 			curX = Math.random() > 0.5 ? snap(winW + 400) : snap(-400);
 		}
 		points.push(`${curX},${curY}`);
-		
-		return points.join(" ");
+
+		return points.join(' ');
 	}
 
 	function spawnBeam() {
@@ -109,30 +109,33 @@
 		beams = [...beams, newBeam];
 
 		// Add buffer to ensure beam fully exits before removal
-		setTimeout(() => {
-			beams = beams.filter((b) => b.id !== id);
-		}, (duration * 1000) + 1000);
+		setTimeout(
+			() => {
+				beams = beams.filter((b) => b.id !== id);
+			},
+			duration * 1000 + 1000
+		);
 	}
 
 	onMount(() => {
 		updateViewport();
-		window.addEventListener("resize", updateViewport);
+		window.addEventListener('resize', updateViewport);
 
-		const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const media = window.matchMedia('(prefers-reduced-motion: reduce)');
 		reducedMotion = media.matches;
 
 		const handleMotionChange = (event: MediaQueryListEvent) => {
 			reducedMotion = event.matches;
 		};
 
-		media.addEventListener("change", handleMotionChange);
+		media.addEventListener('change', handleMotionChange);
 
 		const interval = setInterval(spawnBeam, spawnIntervalMs);
 
 		return () => {
 			clearInterval(interval);
-			window.removeEventListener("resize", updateViewport);
-			media.removeEventListener("change", handleMotionChange);
+			window.removeEventListener('resize', updateViewport);
+			media.removeEventListener('change', handleMotionChange);
 		};
 	});
 </script>
@@ -140,15 +143,15 @@
 <div class="fixed inset-0 -z-10 overflow-hidden bg-slate-950">
 	<!-- High Contrast Static Grid -->
 	<div
-		class="absolute inset-0 h-full w-full opacity-30 [mask-image:radial-gradient(ellipse_at_center,black_80%,transparent_100%)]"
+		class="absolute inset-0 h-full w-full [mask-image:radial-gradient(ellipse_at_center,black_80%,transparent_100%)] opacity-30"
 		style="background-image: 
-			linear-gradient(to right, #1e293b 1px, transparent 1px),
-			linear-gradient(to bottom, #1e293b 1px, transparent 1px);
-		background-size: {gridSize}px {gridSize}px;
-		background-position: -0.5px -0.5px;"
+            linear-gradient(to right, #1e293b 1px, transparent 1px),
+            linear-gradient(to bottom, #1e293b 1px, transparent 1px);
+        background-size: {gridSize}px {gridSize}px;
+        background-position: -0.5px -0.5px;"
 	></div>
 
-	<svg class="absolute inset-0 h-full w-full pointer-events-none">
+	<svg class="pointer-events-none absolute inset-0 h-full w-full">
 		<defs>
 			<!-- Shared glow filter for star heads -->
 			<filter id="star-glow" x="-100%" y="-100%" width="300%" height="300%">
@@ -198,6 +201,7 @@
 				marker-end="url(#star-head)"
 			/>
 			<!-- Smooth white tail layers for seamless fade -->
+			<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
 			{#each tailLayers as _, i (i)}
 				{@const layer = i + 1}
 				{@const t = layer / tailLayerCount}
@@ -211,16 +215,16 @@
 					class="beam-tail"
 					style:--duration="{beam.duration}s"
 					style:--delay="{i * 0.006}s"
-					style:--opacity="{Math.pow(1 - t, 2.5)}"
-					style:--length="{5 + layer * 10}"
-					style:filter={layer > 18 ? "url(#tail-blur)" : "none"}
+					style:--opacity={Math.pow(1 - t, 2.5)}
+					style:--length={5 + layer * 10}
+					style:filter={layer > 18 ? 'url(#tail-blur)' : 'none'}
 				/>
 			{/each}
 		{/each}
 	</svg>
 </div>
 
-<div class={cn("relative z-10 flex min-h-screen w-full flex-col items-center", className)}>
+<div class={cn('relative z-10 flex min-h-screen w-full flex-col items-center', className)}>
 	{#if children}
 		{@render children()}
 	{/if}

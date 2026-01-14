@@ -27,6 +27,12 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['**/button/button.svelte'],
+		rules: {
+			'svelte/no-navigation-without-resolve': 'off'
+		}
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 
 		languageOptions: {
